@@ -11,6 +11,12 @@ Email/password sign-in, registration, and password reset use Firebase
 Authentication. Child roster, attendance changes, and posted updates remain
 in-memory demo data.
 
+## Shared account access
+
+Daycare administrators and staff use the same login and registration flow in
+the same app. There are no separate admin, staff, or parent login screens and
+the current Firebase Authentication setup does not split users by role.
+
 ## Open and run
 
 1. Open the `DaycareTrack` folder in Android Studio.

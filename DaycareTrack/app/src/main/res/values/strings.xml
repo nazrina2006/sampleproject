@@ -4,7 +4,7 @@
     <string name="splash_tagline">safe Childcare, Trusted Every Day</string>
     <string name="splash_supporting_text">A little care goes a long way.</string>
     <string name="login_title">Welcome back!</string>
-    <string name="login_subtitle">Sign in to your daycare community.</string>
+    <string name="login_subtitle">One secure sign-in for daycare administrators and staff.</string>
     <string name="email_label">Email address</string>
     <string name="password_label">Password</string>
     <string name="forgot_password">Forgot password?</string>
@@ -27,7 +27,7 @@
     <string name="no_account_yet">New to DaycareTrack?</string>
     <string name="create_account">Create account</string>
     <string name="register_title">Join your daycare family</string>
-    <string name="register_subtitle">Create a secure account to stay connected.</string>
+    <string name="register_subtitle">Create an account for your daycare team.</string>
     <string name="full_name_label">Full name</string>
     <string name="confirm_password_label">Confirm password</string>
     <string name="back_to_sign_in">Back to sign in</string>
