@@ -9,6 +9,10 @@
         android:icon="@drawable/ic_child"
         android:title="@string/nav_children" />
     <item
+        android:id="@+id/nav_parents"
+        android:icon="@drawable/ic_family"
+        android:title="@string/nav_parents" />
+    <item
         android:id="@+id/nav_attendance"
         android:icon="@drawable/ic_calendar"
         android:title="@string/nav_attendance" />

@@ -49,7 +49,7 @@ The dashboard uses real-time snapshot listeners and expects these collections:
 | Collection | Document meaning |
 |---|---|
 | `children` | One document per registered child |
-| `parents` | One document per registered parent |
+| `parents` | One contact record per parent, with linked child IDs |
 | `staff` | One document per daycare staff member |
 | `attendance` | One document per child per day |
 
@@ -82,6 +82,19 @@ Child document fields:
 | `emergencyContactRelationship` | string | Optional relationship |
 | `assignedDaycare` | string | Assigned center or room |
 | `createdAt`, `updatedAt` | Firestore timestamps | Record creation and last update |
+
+Parent documents are stored in `parents` and contain `name`, `email`, `phone`,
+`childIds` (an array of child document IDs), `createdAt`, and `updatedAt`.
+Managing a parent updates the selected children's `parentId` and copies the
+parent's current name, email, and phone to their child records for roster
+display. A child can be linked to one parent record at a time; children already
+linked elsewhere are disabled in the link selector. Saving a parent and
+changing links runs as a Firestore transaction. Unlinking a child removes that
+parent's copied contact values from the child record.
+
+Parent registration here creates a daycare contact record, not a Firebase
+Authentication account. Parents and staff continue to use the app's single
+shared sign-in system; there is no separate parent login flow.
 
 Photos are stored under `children/{childId}/profile-{randomId}`. Replacing a
 photo stores the new image before updating the child document, then attempts

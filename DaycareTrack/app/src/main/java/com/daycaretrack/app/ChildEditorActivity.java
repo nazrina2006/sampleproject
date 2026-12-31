@@ -23,6 +23,7 @@ public class ChildEditorActivity extends AppCompatActivity {
     private ChildRecord record;
     private Uri selectedPhoto;
     private TextView status;
+    private TextView parentLinkHint;
     private ImageView photo;
     private MaterialButton saveButton;
     private MaterialButton choosePhotoButton;
@@ -86,6 +87,7 @@ public class ChildEditorActivity extends AppCompatActivity {
 
     private void bindViews() {
         status = findViewById(R.id.child_editor_status);
+        parentLinkHint = findViewById(R.id.parent_link_managed_hint);
         photo = findViewById(R.id.child_editor_photo);
         saveButton = findViewById(R.id.save_child_button);
         choosePhotoButton = findViewById(R.id.choose_child_photo);
@@ -139,6 +141,12 @@ public class ChildEditorActivity extends AppCompatActivity {
         emergencyPhoneInput.setText(child.emergencyContactPhone);
         emergencyRelationshipInput.setText(child.emergencyContactRelationship);
         daycareInput.setText(child.assignedDaycare);
+        if (!child.parentId.isEmpty()) {
+            parentLinkHint.setVisibility(View.VISIBLE);
+            parentNameInput.setEnabled(false);
+            parentEmailInput.setEnabled(false);
+            parentPhoneInput.setEnabled(false);
+        }
         if (!child.photoUrl.isEmpty()) {
             Glide.with(this).load(child.photoUrl).circleCrop().into(photo);
             findViewById(R.id.child_photo_status).setVisibility(View.GONE);

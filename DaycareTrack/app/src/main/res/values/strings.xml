@@ -139,6 +139,37 @@
     <string name="child_removed">Child record removed.</string>
     <string name="child_removed_photo_cleanup_warning">Child record removed, but its stored photo could not be deleted.</string>
     <string name="child_photo_cleanup_warning">Child details saved, but the previous profile photo could not be deleted.</string>
+    <string name="parents_title">Parent community</string>
+    <string name="parents_subtitle">Keep family contacts and child links in one place.</string>
+    <string name="register_parent">Register parent</string>
+    <string name="search_parents">Find a parent</string>
+    <string name="parents_count">%1$d parent records</string>
+    <string name="parents_loading">Loading parent records from Firebase…</string>
+    <string name="parents_live">Live parent records · updates automatically</string>
+    <string name="parents_setup_required">Connect Firebase to manage parents. Add google-services.json and sync Gradle.</string>
+    <string name="parents_permission_denied">Firestore access was denied. Check your daycare access rules.</string>
+    <string name="parents_load_error">Parent records could not load. Check your connection and Firestore access.</string>
+    <string name="no_parents_found">No parent records found</string>
+    <string name="manage_parent">Manage</string>
+    <string name="parent_name_placeholder">Unnamed parent</string>
+    <string name="parent_contact_summary">%1$s · %2$s</string>
+    <string name="parent_editor_subtitle">Update contact information and choose the children linked to this parent.</string>
+    <string name="register_parent_title">Register a parent</string>
+    <string name="manage_parent_title">Manage parent</string>
+    <string name="link_children_heading">Linked children</string>
+    <string name="link_children_help">A child can be linked to one parent record. Children linked elsewhere are unavailable here.</string>
+    <string name="parent_children_loading">Loading children…</string>
+    <string name="parent_children_load_error">Children could not load. Check Firestore access before changing parent links.</string>
+    <string name="parent_no_children_available">Add child records first to link them to this parent.</string>
+    <string name="child_linked_to_another_parent">Linked to another parent</string>
+    <string name="parent_child_summary">%1$s · %2$s</string>
+    <string name="save_parent">Save parent</string>
+    <string name="saving_parent">Saving…</string>
+    <string name="parent_load_error">Could not load this parent. Check your connection and Firestore access.</string>
+    <string name="parent_save_error">Could not save this parent and child links. Check Firestore access and try again.</string>
+    <string name="parent_child_link_conflict">A selected child was linked to another parent. Refresh the list and review your selection.</string>
+    <string name="parent_linked_child_missing">A linked child record no longer exists. Refresh the list and try again.</string>
+    <string name="parent_link_managed_hint">This child is linked to a parent record. Update their contact details from Parents.</string>
     <string name="attendance_screen_title">Daily attendance</string>
     <string name="attendance_screen_subtitle">A quick hello, a safe arrival.</string>
     <string name="attendance_summary">%1$d here · %2$d still expected</string>
@@ -151,6 +182,7 @@
     <string name="add_note">Add note</string>
     <string name="nav_home">Home</string>
     <string name="nav_children">Children</string>
+    <string name="nav_parents">Parents</string>
     <string name="nav_attendance">Attendance</string>
     <string name="nav_updates">Moments</string>
     <string name="note_demo_message">Add a note for families.</string>
@@ -177,4 +209,8 @@
     <string name="demo_update_3_body">Fresh fruit and plenty of happy conversations.</string>
     <string name="demo_update_3_time">Today · 9:10 AM</string>
     <string name="avatar_description">Child avatar for %1$s</string>
+    <plurals name="parent_linked_children">
+        <item quantity="one">%1$d child linked</item>
+        <item quantity="other">%1$d children linked</item>
+    </plurals>
 </resources>

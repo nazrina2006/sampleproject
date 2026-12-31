@@ -46,6 +46,7 @@ public class MainActivity extends AppCompatActivity {
 
     private final ArrayList<Child> children = new ArrayList<>();
     private final ArrayList<ChildRecord> childRecords = new ArrayList<>();
+    private final ArrayList<ParentRecord> parentRecords = new ArrayList<>();
     private final ArrayList<UpdateItem> updates = new ArrayList<>();
     private final int[] avatarBackgrounds = {
             R.color.primary_container, R.color.warm_container, R.color.lavender, R.color.sky, R.color.rose
@@ -59,12 +60,17 @@ public class MainActivity extends AppCompatActivity {
     private FirebaseDashboardRepository dashboardRepository;
     private FirebaseChildRepository childRepository;
     private ListenerRegistration childRegistration;
+    private FirebaseParentRepository parentRepository;
+    private ListenerRegistration parentRegistration;
     private DashboardMetrics dashboardMetrics = DashboardMetrics.loading();
     private String dashboardStatus;
     private boolean dashboardHasError;
     private String childrenStatus;
     private boolean childrenHasError;
     private String childSearchQuery = "";
+    private String parentStatus;
+    private boolean parentsHaveError;
+    private String parentSearchQuery = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -90,6 +96,9 @@ public class MainActivity extends AppCompatActivity {
         if (bottomNavigation != null
                 && bottomNavigation.getSelectedItemId() == R.id.nav_children) {
             startChildrenUpdates();
+        } else if (bottomNavigation != null
+                && bottomNavigation.getSelectedItemId() == R.id.nav_parents) {
+            startParentUpdates();
         }
     }
 
@@ -100,6 +109,7 @@ public class MainActivity extends AppCompatActivity {
             dashboardRepository = null;
         }
         stopChildrenUpdates();
+        stopParentUpdates();
         super.onStop();
     }
 
@@ -148,9 +158,12 @@ public class MainActivity extends AppCompatActivity {
 
     private void showScreen(int itemId) {
         stopChildrenUpdates();
+        stopParentUpdates();
         int layoutId;
         if (itemId == R.id.nav_children) {
             layoutId = R.layout.screen_children;
+        } else if (itemId == R.id.nav_parents) {
+            layoutId = R.layout.screen_parents;
         } else if (itemId == R.id.nav_attendance) {
             layoutId = R.layout.screen_attendance;
         } else if (itemId == R.id.nav_updates) {
@@ -166,6 +179,8 @@ public class MainActivity extends AppCompatActivity {
             bindHomeScreen();
         } else if (layoutId == R.layout.screen_children) {
             bindChildrenScreen();
+        } else if (layoutId == R.layout.screen_parents) {
+            bindParentsScreen();
         } else if (layoutId == R.layout.screen_attendance) {
             bindAttendanceScreen();
         } else {
@@ -459,6 +474,133 @@ public class MainActivity extends AppCompatActivity {
         action.setOnClickListener(openDetails);
         row.setOnClickListener(openDetails);
         parent.addView(row);
+    }
+
+    private void bindParentsScreen() {
+        TextInputEditText search = findViewById(R.id.parents_search);
+        parentSearchQuery = "";
+        search.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence value, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence value, int start, int before, int count) {
+                parentSearchQuery = value.toString();
+                renderParents(parentSearchQuery);
+            }
+
+            @Override
+            public void afterTextChanged(Editable value) {
+            }
+        });
+        findViewById(R.id.add_parent_button).setOnClickListener(view ->
+                startActivity(new Intent(this, ParentEditorActivity.class)));
+        renderParents(parentSearchQuery);
+        startParentUpdates();
+    }
+
+    private void startParentUpdates() {
+        if (parentRegistration != null) {
+            return;
+        }
+        if (FirebaseAuthHelper.getConfiguredAuth(this) == null) {
+            parentStatus = getString(R.string.parents_setup_required);
+            parentsHaveError = true;
+            renderParents(parentSearchQuery);
+            findViewById(R.id.add_parent_button).setEnabled(false);
+            return;
+        }
+
+        parentStatus = getString(R.string.parents_loading);
+        parentsHaveError = false;
+        updateParentStatus();
+        findViewById(R.id.add_parent_button).setEnabled(true);
+        parentRepository = new FirebaseParentRepository();
+        parentRegistration = parentRepository.listen(new FirebaseParentRepository.ParentsListener() {
+            @Override
+            public void onParentsChanged(List<ParentRecord> records) {
+                parentRecords.clear();
+                parentRecords.addAll(records);
+                parentStatus = getString(R.string.parents_live);
+                parentsHaveError = false;
+                renderParents(parentSearchQuery);
+            }
+
+            @Override
+            public void onError(Exception error) {
+                parentRecords.clear();
+                parentsHaveError = true;
+                if (error instanceof FirebaseFirestoreException
+                        && ((FirebaseFirestoreException) error).getCode()
+                        == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                    parentStatus = getString(R.string.parents_permission_denied);
+                } else {
+                    parentStatus = getString(R.string.parents_load_error);
+                }
+                renderParents(parentSearchQuery);
+            }
+        });
+    }
+
+    private void stopParentUpdates() {
+        if (parentRegistration != null) {
+            parentRegistration.remove();
+            parentRegistration = null;
+        }
+        parentRepository = null;
+    }
+
+    private void renderParents(String query) {
+        LinearLayout list = findViewById(R.id.parents_list);
+        TextView count = findViewById(R.id.parents_count);
+        TextView empty = findViewById(R.id.parents_empty);
+        if (list == null || count == null || empty == null) {
+            return;
+        }
+        list.removeAllViews();
+        String normalizedQuery = query.trim().toLowerCase(Locale.ROOT);
+        int matches = 0;
+        for (ParentRecord parent : parentRecords) {
+            if (parent.matches(normalizedQuery)) {
+                addParentRow(list, parent);
+                matches++;
+            }
+        }
+        count.setText(getString(R.string.parents_count, matches));
+        empty.setVisibility(matches == 0 ? View.VISIBLE : View.GONE);
+        updateParentStatus();
+    }
+
+    private void addParentRow(LinearLayout parentView, ParentRecord parent) {
+        View row = LayoutInflater.from(this).inflate(R.layout.item_parent, parentView, false);
+        ((TextView) row.findViewById(R.id.parent_name)).setText(
+                parent.name.isEmpty() ? getString(R.string.parent_name_placeholder) : parent.name);
+        String email = parent.email.isEmpty() ? getString(R.string.not_provided) : parent.email;
+        String phone = parent.phone.isEmpty() ? getString(R.string.not_provided) : parent.phone;
+        ((TextView) row.findViewById(R.id.parent_contact))
+                .setText(getString(R.string.parent_contact_summary, email, phone));
+        ((TextView) row.findViewById(R.id.parent_children_count))
+                .setText(getResources().getQuantityString(
+                        R.plurals.parent_linked_children,
+                        parent.childIds.size(),
+                        parent.childIds.size()));
+        View.OnClickListener editParent = view -> {
+            Intent intent = new Intent(this, ParentEditorActivity.class);
+            intent.putExtra(ParentEditorActivity.EXTRA_PARENT_ID, parent.id);
+            startActivity(intent);
+        };
+        row.findViewById(R.id.parent_action).setOnClickListener(editParent);
+        row.setOnClickListener(editParent);
+        parentView.addView(row);
+    }
+
+    private void updateParentStatus() {
+        TextView status = findViewById(R.id.parents_data_status);
+        if (status != null) {
+            status.setText(parentStatus == null ? "" : parentStatus);
+            status.setTextColor(getColor(parentsHaveError ? R.color.rose_ink : R.color.muted));
+        }
     }
 
     private void bindAttendanceScreen() {

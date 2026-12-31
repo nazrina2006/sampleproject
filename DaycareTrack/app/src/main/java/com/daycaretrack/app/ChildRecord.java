@@ -10,6 +10,7 @@ public final class ChildRecord {
     public boolean isNew = true;
     public String id = "";
     public String name = "";
+    public String parentId = "";
     public Integer ageYears;
     public String photoUrl = "";
     public String photoPath = "";
@@ -26,6 +27,7 @@ public final class ChildRecord {
         record.isNew = false;
         record.id = document.getId();
         record.name = stringValue(document, "name");
+        record.parentId = stringValue(document, "parentId");
         Object age = document.get("ageYears");
         if (age instanceof Number) {
             record.ageYears = ((Number) age).intValue();
@@ -46,6 +48,7 @@ public final class ChildRecord {
     public Map<String, Object> toMap() {
         Map<String, Object> values = new HashMap<>();
         values.put("name", name);
+        values.put("parentId", parentId);
         values.put("ageYears", ageYears);
         values.put("photoUrl", photoUrl);
         values.put("photoPath", photoPath);

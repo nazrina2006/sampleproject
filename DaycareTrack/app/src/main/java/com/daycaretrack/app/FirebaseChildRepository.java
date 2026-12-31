@@ -3,6 +3,7 @@ package com.daycaretrack.app;
 import android.net.Uri;
 import android.text.TextUtils;
 
+import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -82,17 +83,50 @@ public final class FirebaseChildRepository {
     }
 
     public void delete(ChildRecord record, DeleteCallback callback) {
-        firestore.collection("children").document(record.id).delete()
-                .addOnSuccessListener(ignored -> {
-                    if (TextUtils.isEmpty(record.photoPath)) {
-                        callback.onSuccess(false);
-                        return;
-                    }
-                    storage.getReference().child(record.photoPath).delete()
-                            .addOnCompleteListener(task ->
-                                    callback.onSuccess(!task.isSuccessful()));
-                })
-                .addOnFailureListener(callback::onError);
+        DocumentReference childReference = firestore.collection("children").document(record.id);
+        firestore.runTransaction(transaction -> {
+            DocumentSnapshot currentChild = transaction.get(childReference);
+            if (!currentChild.exists()) {
+                return null;
+            }
+            String currentParentId = stringValue(currentChild, "parentId");
+            String photoPath = stringValue(currentChild, "photoPath");
+            DocumentReference parentReference = null;
+            DocumentSnapshot parentSnapshot = null;
+            if (!TextUtils.isEmpty(currentParentId)) {
+                parentReference = firestore.collection("parents").document(currentParentId);
+                parentSnapshot = transaction.get(parentReference);
+            }
+            transaction.delete(childReference);
+            if (parentSnapshot != null && parentSnapshot.exists()) {
+                Map<String, Object> parentValues = new HashMap<>();
+                parentValues.put("childIds", FieldValue.arrayRemove(record.id));
+                parentValues.put("updatedAt", FieldValue.serverTimestamp());
+                transaction.set(parentReference, parentValues, SetOptions.merge());
+            }
+            return photoPath;
+        }).addOnSuccessListener(photoPath -> {
+            if (photoPath == null) {
+                callback.onError(new IllegalStateException("Child record was not found."));
+                return;
+            }
+            removePhoto(photoPath, callback);
+        }).addOnFailureListener(callback::onError);
+    }
+
+    private void removePhoto(String photoPath, DeleteCallback callback) {
+        if (TextUtils.isEmpty(photoPath)) {
+            callback.onSuccess(false);
+            return;
+        }
+        storage.getReference().child(photoPath).delete()
+                .addOnCompleteListener(task ->
+                        callback.onSuccess(!task.isSuccessful()));
+    }
+
+    private String stringValue(DocumentSnapshot document, String field) {
+        Object value = document.get(field);
+        return value instanceof String ? (String) value : "";
     }
 
     private void saveDocument(ChildRecord record, SaveCallback callback) {

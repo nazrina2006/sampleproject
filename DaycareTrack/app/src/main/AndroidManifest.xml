@@ -19,6 +19,9 @@
             android:name=".ChildDetailsActivity"
             android:exported="false" />
         <activity
+            android:name=".ParentEditorActivity"
+            android:exported="false" />
+        <activity
             android:name=".LoginActivity"
             android:exported="false" />
         <activity
