@@ -168,6 +168,9 @@ public class ParentEditorActivity extends AppCompatActivity {
 
         String parentId = parent == null ? "" : parent.id;
         for (ChildRecord child : childRecords) {
+            if (!parentId.isEmpty() && parentId.equals(child.parentId)) {
+                selectedChildIds.add(child.id);
+            }
             boolean linkedElsewhere = !child.parentId.isEmpty()
                     && !child.parentId.equals(parentId);
             if (linkedElsewhere) {

@@ -353,6 +353,9 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout list = findViewById(R.id.children_list);
         TextView count = findViewById(R.id.children_count);
         TextView empty = findViewById(R.id.children_empty);
+        if (list == null || count == null || empty == null) {
+            return;
+        }
         list.removeAllViews();
 
         int matches = 0;
