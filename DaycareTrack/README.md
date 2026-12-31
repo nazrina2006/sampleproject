@@ -7,15 +7,16 @@ login screen, followed by a dashboard, searchable child roster, interactive
 attendance, and a family-friendly moments feed. The UI uses a soft pastel
 palette, rounded cards, custom icons, adaptive spacing, and light/dark themes.
 
-The sample roster, attendance changes, and posted updates are kept in memory;
-no backend or persistent child records are configured. The demo login validates
-the email/password fields but does not authenticate against a service.
+Email/password sign-in, registration, and password reset use Firebase
+Authentication. Child roster, attendance changes, and posted updates remain
+in-memory demo data.
 
 ## Open and run
 
 1. Open the `DaycareTrack` folder in Android Studio.
 2. Use JDK 17 and install Android SDK Platform 37 when prompted.
-3. Sync the Gradle project, then run the `app` configuration on an emulator or device.
+3. Use Android 7.0 (API 24) or newer; Firebase Authentication requires API 24+.
+4. Sync the Gradle project, then run the `app` configuration on an emulator or device.
 
 From a terminal with the Android SDK configured:
 
@@ -24,3 +25,12 @@ From a terminal with the Android SDK configured:
 ```
 
 The application ID is `com.daycaretrack.app`.
+
+## Firebase Authentication setup
+
+1. Register an Android app in Firebase with package name `com.daycaretrack.app`.
+2. Enable **Email/Password** in Firebase Console → Authentication → Sign-in method.
+3. Download that app's `google-services.json` into `DaycareTrack/app/`.
+4. Sync Gradle and run the app. The Google Services plugin is applied when this
+   file is present; without it, the project still builds and authentication
+   actions display a setup notice.

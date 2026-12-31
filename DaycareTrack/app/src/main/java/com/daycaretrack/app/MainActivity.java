@@ -4,6 +4,7 @@ import android.content.res.Configuration;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.text.InputType;
 import android.view.LayoutInflater;
@@ -28,6 +29,8 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -142,7 +145,18 @@ public class MainActivity extends AppCompatActivity {
         int greetingId = hour < 12
                 ? R.string.greeting_morning
                 : hour < 17 ? R.string.greeting_afternoon : R.string.greeting_evening;
-        greeting.setText(greetingId);
+        String firstName = getString(R.string.fallback_name);
+        FirebaseAuth auth = FirebaseAuthHelper.getConfiguredAuth(this);
+        FirebaseUser currentUser = auth == null ? null : auth.getCurrentUser();
+        if (currentUser != null) {
+            String displayName = currentUser.getDisplayName();
+            if (!TextUtils.isEmpty(displayName)) {
+                firstName = displayName.trim().split("\\s+")[0];
+            } else if (!TextUtils.isEmpty(currentUser.getEmail())) {
+                firstName = currentUser.getEmail().split("@", 2)[0];
+            }
+        }
+        greeting.setText(getString(greetingId, firstName));
 
         TextView date = findViewById(R.id.home_date);
         date.setText(formatDate("EEEE, MMMM d"));
