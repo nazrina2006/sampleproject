@@ -2,6 +2,7 @@ package com.daycaretrack.app;
 
 import android.content.res.Configuration;
 import android.content.res.ColorStateList;
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -29,11 +30,14 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import com.bumptech.glide.Glide;
 import com.google.firebase.firestore.FirebaseFirestoreException;
+import com.google.firebase.firestore.ListenerRegistration;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
@@ -41,6 +45,7 @@ public class MainActivity extends AppCompatActivity {
     private static final int ACTION_DETAILS = 1;
 
     private final ArrayList<Child> children = new ArrayList<>();
+    private final ArrayList<ChildRecord> childRecords = new ArrayList<>();
     private final ArrayList<UpdateItem> updates = new ArrayList<>();
     private final int[] avatarBackgrounds = {
             R.color.primary_container, R.color.warm_container, R.color.lavender, R.color.sky, R.color.rose
@@ -52,9 +57,14 @@ public class MainActivity extends AppCompatActivity {
     private FrameLayout screenContainer;
     private BottomNavigationView bottomNavigation;
     private FirebaseDashboardRepository dashboardRepository;
+    private FirebaseChildRepository childRepository;
+    private ListenerRegistration childRegistration;
     private DashboardMetrics dashboardMetrics = DashboardMetrics.loading();
     private String dashboardStatus;
     private boolean dashboardHasError;
+    private String childrenStatus;
+    private boolean childrenHasError;
+    private String childSearchQuery = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -77,6 +87,10 @@ public class MainActivity extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
         startDashboardUpdates();
+        if (bottomNavigation != null
+                && bottomNavigation.getSelectedItemId() == R.id.nav_children) {
+            startChildrenUpdates();
+        }
     }
 
     @Override
@@ -85,6 +99,7 @@ public class MainActivity extends AppCompatActivity {
             dashboardRepository.stop();
             dashboardRepository = null;
         }
+        stopChildrenUpdates();
         super.onStop();
     }
 
@@ -132,6 +147,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showScreen(int itemId) {
+        stopChildrenUpdates();
         int layoutId;
         if (itemId == R.id.nav_children) {
             layoutId = R.layout.screen_children;
@@ -296,6 +312,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void bindChildrenScreen() {
         TextInputEditText search = findViewById(R.id.children_search);
+        childSearchQuery = "";
         search.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence value, int start, int count, int after) {
@@ -303,7 +320,8 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onTextChanged(CharSequence value, int start, int before, int count) {
-                renderChildren(value.toString());
+                childSearchQuery = value.toString();
+                renderChildren(childSearchQuery);
             }
 
             @Override
@@ -311,12 +329,9 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         findViewById(R.id.add_child_button).setOnClickListener(view ->
-                showTextDialog(getString(R.string.add_child), getString(R.string.child_name_hint), name -> {
-                    children.add(new Child(name, "New friend · Bluebird room", false, children.size()));
-                    renderChildren(search.getText() == null ? "" : search.getText().toString());
-                    Toast.makeText(this, R.string.child_added, Toast.LENGTH_SHORT).show();
-                }));
-        renderChildren("");
+                startActivity(new Intent(this, ChildEditorActivity.class)));
+        renderChildren(childSearchQuery);
+        startChildrenUpdates();
     }
 
     private void renderChildren(String query) {
@@ -326,16 +341,124 @@ public class MainActivity extends AppCompatActivity {
         list.removeAllViews();
 
         int matches = 0;
-        String normalizedQuery = query.trim().toLowerCase(Locale.getDefault());
-        for (Child child : children) {
-            if (child.name.toLowerCase(Locale.getDefault()).contains(normalizedQuery)) {
-                addChildRow(list, child, ACTION_DETAILS);
+        String normalizedQuery = query.trim().toLowerCase(Locale.ROOT);
+        for (ChildRecord child : childRecords) {
+            if (child.matches(normalizedQuery)) {
+                addChildRecordRow(list, child);
                 matches++;
             }
         }
 
         count.setText(getString(R.string.children_count, matches));
         empty.setVisibility(matches == 0 ? View.VISIBLE : View.GONE);
+        updateChildrenStatus();
+    }
+
+    private void startChildrenUpdates() {
+        if (childRegistration != null) {
+            return;
+        }
+        if (FirebaseAuthHelper.getConfiguredAuth(this) == null) {
+            childrenStatus = getString(R.string.children_setup_required);
+            childrenHasError = true;
+            renderChildren(childSearchQuery);
+            findViewById(R.id.add_child_button).setEnabled(false);
+            return;
+        }
+
+        childrenStatus = getString(R.string.children_loading);
+        childrenHasError = false;
+        updateChildrenStatus();
+        findViewById(R.id.add_child_button).setEnabled(true);
+        childRepository = new FirebaseChildRepository();
+        childRegistration = childRepository.listen(new FirebaseChildRepository.ChildrenListener() {
+            @Override
+            public void onChildrenChanged(List<ChildRecord> records) {
+                childRecords.clear();
+                childRecords.addAll(records);
+                childrenStatus = getString(R.string.children_live);
+                childrenHasError = false;
+                renderChildren(childSearchQuery);
+            }
+
+            @Override
+            public void onError(Exception error) {
+                childrenHasError = true;
+                childRecords.clear();
+                if (error instanceof FirebaseFirestoreException
+                        && ((FirebaseFirestoreException) error).getCode()
+                        == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                    childrenStatus = getString(R.string.children_permission_denied);
+                } else {
+                    childrenStatus = getString(R.string.children_load_error);
+                }
+                renderChildren(childSearchQuery);
+            }
+        });
+    }
+
+    private void stopChildrenUpdates() {
+        if (childRegistration != null) {
+            childRegistration.remove();
+            childRegistration = null;
+        }
+        childRepository = null;
+    }
+
+    private void updateChildrenStatus() {
+        TextView status = findViewById(R.id.children_data_status);
+        if (status != null) {
+            status.setText(childrenStatus == null ? "" : childrenStatus);
+            status.setTextColor(getColor(childrenHasError ? R.color.rose_ink : R.color.muted));
+        }
+    }
+
+    private void addChildRecordRow(LinearLayout parent, ChildRecord child) {
+        View row = LayoutInflater.from(this).inflate(R.layout.item_child, parent, false);
+        TextView avatar = row.findViewById(R.id.child_avatar);
+        ImageView photo = row.findViewById(R.id.child_photo);
+        TextView name = row.findViewById(R.id.child_name);
+        TextView detail = row.findViewById(R.id.child_detail);
+        TextView status = row.findViewById(R.id.child_status);
+        MaterialButton action = row.findViewById(R.id.child_action);
+
+        avatar.setText(getInitials(child.name.isEmpty()
+                ? getString(R.string.child_name_placeholder)
+                : child.name));
+        avatar.setContentDescription(getString(R.string.avatar_description, child.name));
+        int palette = Math.floorMod(child.id.hashCode(), avatarBackgrounds.length);
+        avatar.setBackgroundTintList(ColorStateList.valueOf(getColor(avatarBackgrounds[palette])));
+        avatar.setTextColor(getColor(avatarColors[palette]));
+        if (!child.photoUrl.isEmpty()) {
+            avatar.setVisibility(View.GONE);
+            photo.setVisibility(View.VISIBLE);
+            photo.setContentDescription(getString(R.string.avatar_description, child.name));
+            Glide.with(this).load(child.photoUrl).circleCrop().into(photo);
+        }
+
+        String age = child.ageYears == null
+                ? getString(R.string.child_age_not_provided)
+                : getString(R.string.child_age_years, child.ageYears);
+        String daycare = child.assignedDaycare.isEmpty()
+                ? getString(R.string.not_provided)
+                : child.assignedDaycare;
+        name.setText(child.name.isEmpty()
+                ? getString(R.string.child_name_placeholder)
+                : child.name);
+        detail.setText(getString(R.string.child_details_summary, age, daycare));
+        status.setText(getString(R.string.child_parent_status,
+                child.parentName.isEmpty() ? getString(R.string.not_provided) : child.parentName));
+        status.setTextColor(getColor(R.color.primary));
+        status.setBackgroundTintList(ColorStateList.valueOf(getColor(R.color.primary_container)));
+        action.setText(R.string.child_details_action);
+        View.OnClickListener openDetails = view -> {
+            Intent intent = new Intent(this, ChildDetailsActivity.class);
+            intent.putExtra(ChildDetailsActivity.EXTRA_CHILD_ID, child.id);
+            startActivity(intent);
+        };
+        action.setOnClickListener(openDetails);
+        row.setOnClickListener(openDetails);
+        parent.addView(row);
     }
 
     private void bindAttendanceScreen() {

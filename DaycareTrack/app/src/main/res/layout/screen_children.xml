@@ -76,6 +76,14 @@
             android:textColor="@color/muted"
             android:textSize="13sp" />
 
+        <TextView
+            android:id="@+id/children_data_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:textColor="@color/muted"
+            android:textSize="12sp" />
+
         <LinearLayout
             android:id="@+id/children_list"
             android:layout_width="match_parent"

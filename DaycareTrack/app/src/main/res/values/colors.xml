@@ -16,6 +16,7 @@
     <color name="ink">#26352F</color>
     <color name="muted">#748178</color>
     <color name="divider">#E7ECE8</color>
+    <color name="outline_soft">#E7ECE8</color>
     <color name="status_checked_in">#477D69</color>
     <color name="status_expected">#A76A36</color>
 </resources>
