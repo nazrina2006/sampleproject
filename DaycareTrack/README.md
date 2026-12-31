@@ -2,13 +2,14 @@
 
 DaycareTrack is a native Android starter app for a daycare team. This standalone
 Android Studio project uses Java, XML layouts, AndroidX, and Material Design 3.
-The four responsive screens include a welcoming dashboard, searchable child
-roster, interactive daily attendance, and a family-friendly moments feed. The UI
-uses a soft pastel palette, rounded cards, custom icons, adaptive spacing, and
-light/dark themes.
+The app opens with an animated branded splash and transitions to a responsive
+login screen, followed by a dashboard, searchable child roster, interactive
+attendance, and a family-friendly moments feed. The UI uses a soft pastel
+palette, rounded cards, custom icons, adaptive spacing, and light/dark themes.
 
 The sample roster, attendance changes, and posted updates are kept in memory;
-no backend or persistent child records are configured.
+no backend or persistent child records are configured. The demo login validates
+the email/password fields but does not authenticate against a service.
 
 ## Open and run
 
