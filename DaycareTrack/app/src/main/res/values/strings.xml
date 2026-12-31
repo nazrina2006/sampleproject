@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DaycareTrack</string>
+    <string name="greeting">Good morning, Alex</string>
+    <string name="checked_in_today">Children checked in</string>
+    <string name="expected_today">Still expected</string>
+    <string name="demo_checked_in_count">18</string>
+    <string name="demo_expected_count">4</string>
+    <string name="attendance_title">Today’s attendance</string>
+    <string name="room_label">Preschool room · 9:00 AM</string>
+    <string name="preschool_room">Preschool · Blue room</string>
+    <string name="checked_in">Checked in · 8:42 AM</string>
+    <string name="expected">Expected today</string>
+    <string name="check_in">Check in</string>
+    <string name="check_out">Check out</string>
+    <string name="daily_note_title">A little note for today</string>
+    <string name="daily_note_subtitle">Share a moment with every family.</string>
+    <string name="add_note">Add note</string>
+    <string name="note_demo_message">Daily notes will be available soon.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_children">Children</string>
+    <string name="nav_attendance">Attendance</string>
+    <string name="nav_updates">Updates</string>
+</resources>
