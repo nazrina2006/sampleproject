@@ -37,6 +37,24 @@ The application ID is `com.daycaretrack.app`.
 1. Register an Android app in Firebase with package name `com.daycaretrack.app`.
 2. Enable **Email/Password** in Firebase Console → Authentication → Sign-in method.
 3. Download that app's `google-services.json` into `DaycareTrack/app/`.
-4. Sync Gradle and run the app. The Google Services plugin is applied when this
-   file is present; without it, the project still builds and authentication
-   actions display a setup notice.
+4. Enable Cloud Firestore, then sync Gradle and run the app. The Google Services
+   plugin is applied when this file is present; without it, the project still
+   builds and Firebase-backed actions display a setup notice.
+
+## Firestore dashboard data
+
+The dashboard uses real-time snapshot listeners and expects these collections:
+
+| Collection | Document meaning |
+|---|---|
+| `children` | One document per registered child |
+| `parents` | One document per registered parent |
+| `staff` | One document per daycare staff member |
+| `attendance` | One document per child per day |
+
+Each `attendance` document must include `date` as a local-day string in
+`yyyy-MM-dd` format and `childId`. Set `dropOffAt` and `pickUpAt` to Firestore
+timestamps when those events occur. The dashboard counts non-null drop-offs
+and pickups for today; a child is currently present when `dropOffAt` is set and
+`pickUpAt` is not. Keep Firestore security rules restricted to authorized
+daycare accounts; the app displays an access error if rules deny a listener.

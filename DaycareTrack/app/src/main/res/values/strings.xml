@@ -1,6 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">DaycareTrack</string>
+    <string name="admin_dashboard_title">Admin Dashboard</string>
+    <string name="dashboard_subtitle">Your daycare, at a glance.</string>
+    <string name="dashboard_hero_title">A happy day starts here</string>
+    <string name="dashboard_hero_subtitle">A quick pulse on your daycare community.</string>
+    <string name="metric_loading">—</string>
+    <string name="metric_total_children">Total children</string>
+    <string name="metric_registered_parents">Registered parents</string>
+    <string name="metric_daycare_staff">Daycare staff</string>
+    <string name="metric_today_dropoffs">Today’s drop-offs</string>
+    <string name="metric_today_pickups">Today’s pickups</string>
+    <string name="metric_currently_present">Currently present</string>
+    <string name="dashboard_loading">Loading live daycare data…</string>
+    <string name="dashboard_live">Live Firestore data · updates automatically</string>
+    <string name="dashboard_setup_required">Connect Firebase to load daycare metrics. Add google-services.json and sync Gradle.</string>
+    <string name="dashboard_permission_denied">Firestore access was denied. Check your daycare access rules.</string>
+    <string name="dashboard_load_error">Some dashboard data could not load. Check your connection and Firestore access.</string>
     <string name="splash_tagline">safe Childcare, Trusted Every Day</string>
     <string name="splash_supporting_text">A little care goes a long way.</string>
     <string name="login_title">Welcome back!</string>

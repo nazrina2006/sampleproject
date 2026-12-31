@@ -4,7 +4,6 @@ import android.content.res.Configuration;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.Editable;
-import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.text.InputType;
 import android.view.LayoutInflater;
@@ -26,11 +25,11 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -52,6 +51,10 @@ public class MainActivity extends AppCompatActivity {
 
     private FrameLayout screenContainer;
     private BottomNavigationView bottomNavigation;
+    private FirebaseDashboardRepository dashboardRepository;
+    private DashboardMetrics dashboardMetrics = DashboardMetrics.loading();
+    private String dashboardStatus;
+    private boolean dashboardHasError;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,6 +71,21 @@ public class MainActivity extends AppCompatActivity {
             return true;
         });
         bottomNavigation.setSelectedItemId(R.id.nav_dashboard);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        startDashboardUpdates();
+    }
+
+    @Override
+    protected void onStop() {
+        if (dashboardRepository != null) {
+            dashboardRepository.stop();
+            dashboardRepository = null;
+        }
+        super.onStop();
     }
 
     private void applySystemBarInsets() {
@@ -140,39 +158,140 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void bindHomeScreen() {
-        TextView greeting = findViewById(R.id.home_greeting);
-        int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        int greetingId = hour < 12
-                ? R.string.greeting_morning
-                : hour < 17 ? R.string.greeting_afternoon : R.string.greeting_evening;
-        String firstName = getString(R.string.fallback_name);
-        FirebaseAuth auth = FirebaseAuthHelper.getConfiguredAuth(this);
-        FirebaseUser currentUser = auth == null ? null : auth.getCurrentUser();
-        if (currentUser != null) {
-            String displayName = currentUser.getDisplayName();
-            if (!TextUtils.isEmpty(displayName)) {
-                firstName = displayName.trim().split("\\s+")[0];
-            } else if (!TextUtils.isEmpty(currentUser.getEmail())) {
-                firstName = currentUser.getEmail().split("@", 2)[0];
-            }
-        }
-        greeting.setText(getString(greetingId, firstName));
-
         TextView date = findViewById(R.id.home_date);
         date.setText(formatDate("EEEE, MMMM d"));
-        TextView checkedIn = findViewById(R.id.checked_in_value);
-        TextView expected = findViewById(R.id.expected_value);
-        checkedIn.setText(String.valueOf(checkedInCount()));
-        expected.setText(String.valueOf(expectedCount()));
+        renderDashboard();
+    }
 
-        LinearLayout list = findViewById(R.id.home_children_list);
-        for (int index = 0; index < Math.min(2, children.size()); index++) {
-            addChildRow(list, children.get(index), ACTION_ATTENDANCE);
+    private void startDashboardUpdates() {
+        if (dashboardRepository != null) {
+            return;
         }
-        findViewById(R.id.home_view_all).setOnClickListener(view ->
-                bottomNavigation.setSelectedItemId(R.id.nav_children));
-        findViewById(R.id.home_share_moment).setOnClickListener(view ->
-                bottomNavigation.setSelectedItemId(R.id.nav_updates));
+        if (FirebaseAuthHelper.getConfiguredAuth(this) == null) {
+            dashboardStatus = getString(R.string.dashboard_setup_required);
+            dashboardHasError = true;
+            renderDashboard();
+            return;
+        }
+
+        dashboardStatus = getString(R.string.dashboard_loading);
+        dashboardHasError = false;
+        renderDashboard();
+        dashboardRepository = new FirebaseDashboardRepository();
+        dashboardRepository.start(todayKey(), new FirebaseDashboardRepository.DashboardListener() {
+            @Override
+            public void onMetricsUpdated(
+                    DashboardMetrics metrics,
+                    boolean initialLoadComplete,
+                    boolean hasErrors) {
+                dashboardMetrics = metrics;
+                if (!hasErrors) {
+                    dashboardHasError = false;
+                    dashboardStatus = getString(initialLoadComplete
+                            ? R.string.dashboard_live
+                            : R.string.dashboard_loading);
+                }
+                renderDashboard();
+            }
+
+            @Override
+            public void onError(Exception error) {
+                dashboardHasError = true;
+                if (error instanceof FirebaseFirestoreException
+                        && ((FirebaseFirestoreException) error).getCode()
+                        == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                    dashboardStatus = getString(R.string.dashboard_permission_denied);
+                } else {
+                    dashboardStatus = getString(R.string.dashboard_load_error);
+                }
+                renderDashboard();
+            }
+        });
+    }
+
+    private void renderDashboard() {
+        bindMetricCard(
+                R.id.metric_children_card,
+                dashboardMetrics.totalChildren,
+                R.string.metric_total_children,
+                R.drawable.ic_child,
+                R.color.sky,
+                R.color.sky_ink);
+        bindMetricCard(
+                R.id.metric_parents_card,
+                dashboardMetrics.registeredParents,
+                R.string.metric_registered_parents,
+                R.drawable.ic_family,
+                R.color.lavender,
+                R.color.lavender_ink);
+        bindMetricCard(
+                R.id.metric_staff_card,
+                dashboardMetrics.daycareStaff,
+                R.string.metric_daycare_staff,
+                R.drawable.ic_staff,
+                R.color.primary_container,
+                R.color.primary);
+        bindMetricCard(
+                R.id.metric_dropoffs_card,
+                dashboardMetrics.todayDropOffs,
+                R.string.metric_today_dropoffs,
+                R.drawable.ic_dropoff,
+                R.color.warm_container,
+                R.color.warm);
+        bindMetricCard(
+                R.id.metric_pickups_card,
+                dashboardMetrics.todayPickUps,
+                R.string.metric_today_pickups,
+                R.drawable.ic_pickup,
+                R.color.rose,
+                R.color.rose_ink);
+        bindMetricCard(
+                R.id.metric_present_card,
+                dashboardMetrics.currentlyPresent,
+                R.string.metric_currently_present,
+                R.drawable.ic_check_circle,
+                R.color.primary_container,
+                R.color.primary);
+
+        TextView status = findViewById(R.id.dashboard_data_status);
+        if (status != null) {
+            if (dashboardStatus == null) {
+                dashboardStatus = getString(R.string.dashboard_loading);
+            }
+            status.setText(dashboardStatus);
+            status.setTextColor(getColor(dashboardHasError ? R.color.rose_ink : R.color.muted));
+        }
+    }
+
+    private void bindMetricCard(
+            int cardId,
+            long value,
+            int labelId,
+            int iconId,
+            int backgroundColor,
+            int iconColor) {
+        View cardView = findViewById(cardId);
+        if (!(cardView instanceof MaterialCardView)) {
+            return;
+        }
+
+        MaterialCardView card = (MaterialCardView) cardView;
+        card.setCardBackgroundColor(getColor(backgroundColor));
+        TextView valueView = card.findViewById(R.id.metric_value);
+        TextView labelView = card.findViewById(R.id.metric_label);
+        ImageView iconView = card.findViewById(R.id.metric_icon);
+        if (value < 0) {
+            valueView.setText(R.string.metric_loading);
+        } else {
+            valueView.setText(String.valueOf(value));
+        }
+        labelView.setText(labelId);
+        iconView.setImageResource(iconId);
+        iconView.setImageTintList(ColorStateList.valueOf(getColor(iconColor)));
+    }
+
+    private String todayKey() {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
     }
 
     private void bindChildrenScreen() {
@@ -319,14 +438,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateVisibleAttendanceCounts() {
-        TextView checkedIn = findViewById(R.id.checked_in_value);
-        TextView expected = findViewById(R.id.expected_value);
-        if (checkedIn != null) {
-            checkedIn.setText(String.valueOf(checkedInCount()));
-        }
-        if (expected != null) {
-            expected.setText(String.valueOf(expectedCount()));
-        }
         updateAttendanceSummary();
     }
 
