@@ -1,90 +1,432 @@
 package com.daycaretrack.app;
 
+import android.content.res.Configuration;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.text.InputType;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.Window;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
-    private int checkedInCount = 18;
-    private int expectedCount = 4;
-    private TextView checkedInValue;
-    private TextView expectedValue;
+    private static final int ACTION_ATTENDANCE = 0;
+    private static final int ACTION_DETAILS = 1;
+
+    private final ArrayList<Child> children = new ArrayList<>();
+    private final ArrayList<UpdateItem> updates = new ArrayList<>();
+    private final int[] avatarBackgrounds = {
+            R.color.primary_container, R.color.warm_container, R.color.lavender, R.color.sky, R.color.rose
+    };
+    private final int[] avatarColors = {
+            R.color.primary, R.color.warm, R.color.lavender_ink, R.color.sky_ink, R.color.rose_ink
+    };
+
+    private FrameLayout screenContainer;
+    private BottomNavigationView bottomNavigation;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_main);
+        applySystemBarInsets();
 
-        TextView date = findViewById(R.id.today_date);
-        date.setText(new SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(new Date()));
-
-        checkedInValue = findViewById(R.id.checked_in_value);
-        expectedValue = findViewById(R.id.expected_value);
-        bindAttendanceAction(R.id.mia_row, "Mia Carter", "MC", true);
-        bindAttendanceAction(R.id.noah_row, "Noah Williams", "NW", false);
-
-        findViewById(R.id.add_note_button).setOnClickListener(view ->
-                Toast.makeText(this, R.string.note_demo_message, Toast.LENGTH_SHORT).show());
-
-        BottomNavigationView navigation = findViewById(R.id.bottom_navigation);
-        navigation.setOnItemSelectedListener(item -> {
-            if (item.getItemId() != R.id.nav_dashboard) {
-                Toast.makeText(this, item.getTitle() + " is coming soon", Toast.LENGTH_SHORT).show();
-                navigation.setSelectedItemId(R.id.nav_dashboard);
-            }
+        seedDemoData();
+        screenContainer = findViewById(R.id.screen_container);
+        bottomNavigation = findViewById(R.id.bottom_navigation);
+        bottomNavigation.setOnItemSelectedListener(item -> {
+            showScreen(item.getItemId());
             return true;
+        });
+        bottomNavigation.setSelectedItemId(R.id.nav_dashboard);
+    }
+
+    private void applySystemBarInsets() {
+        View root = findViewById(R.id.app_root);
+        int nightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        boolean isLight = nightMode != Configuration.UI_MODE_NIGHT_YES;
+        Window window = getWindow();
+        WindowCompat.getInsetsController(window, root).setAppearanceLightStatusBars(isLight);
+        WindowCompat.getInsetsController(window, root).setAppearanceLightNavigationBars(isLight);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(view.getPaddingLeft(), bars.top, view.getPaddingRight(), bars.bottom);
+            return windowInsets;
         });
     }
 
-    private void bindAttendanceAction(int rowId, String childName, String initials, boolean initiallyCheckedIn) {
-        View row = findViewById(rowId);
-        TextView name = row.findViewById(R.id.child_name);
-        TextView avatar = row.findViewById(R.id.avatar);
-        TextView status = row.findViewById(R.id.attendance_status);
-        MaterialButton action = row.findViewById(R.id.attendance_action);
+    private void seedDemoData() {
+        children.add(new Child("Mia Carter", "Age 4 · Bluebird room", true, 0));
+        children.add(new Child("Noah Williams", "Age 3 · Bluebird room", false, 1));
+        children.add(new Child("Ava Johnson", "Age 5 · Sunflower room", true, 2));
+        children.add(new Child("Leo Martinez", "Age 4 · Sunflower room", false, 3));
 
-        name.setText(childName);
-        avatar.setText(initials);
-        action.setTag(initiallyCheckedIn);
-        action.setOnClickListener(view -> {
-            boolean isCheckedIn = Boolean.TRUE.equals(action.getTag());
-            if (isCheckedIn) {
-                checkedInCount--;
-                expectedCount++;
-                action.setText(R.string.check_in);
-                action.setTag(false);
-                status.setText(R.string.expected);
-                status.setTextColor(getColor(R.color.status_expected));
-            } else {
-                checkedInCount++;
-                expectedCount--;
-                action.setText(R.string.check_out);
-                action.setTag(true);
-                status.setText(R.string.checked_in);
-                status.setTextColor(getColor(R.color.status_checked_in));
-            }
-            checkedInValue.setText(String.valueOf(checkedInCount));
-            expectedValue.setText(String.valueOf(expectedCount));
-        });
+        updates.add(new UpdateItem(
+                getString(R.string.demo_update_1_title),
+                getString(R.string.demo_update_1_body),
+                getString(R.string.demo_update_1_time),
+                R.drawable.ic_moments,
+                R.color.lavender,
+                R.color.lavender_ink));
+        updates.add(new UpdateItem(
+                getString(R.string.demo_update_2_title),
+                getString(R.string.demo_update_2_body),
+                getString(R.string.demo_update_2_time),
+                R.drawable.ic_book,
+                R.color.sky,
+                R.color.sky_ink));
+        updates.add(new UpdateItem(
+                getString(R.string.demo_update_3_title),
+                getString(R.string.demo_update_3_body),
+                getString(R.string.demo_update_3_time),
+                R.drawable.ic_check_circle,
+                R.color.warm_container,
+                R.color.warm));
+    }
 
-        if (initiallyCheckedIn) {
-            action.setText(R.string.check_out);
-            status.setText(R.string.checked_in);
-            status.setTextColor(getColor(R.color.status_checked_in));
+    private void showScreen(int itemId) {
+        int layoutId;
+        if (itemId == R.id.nav_children) {
+            layoutId = R.layout.screen_children;
+        } else if (itemId == R.id.nav_attendance) {
+            layoutId = R.layout.screen_attendance;
+        } else if (itemId == R.id.nav_updates) {
+            layoutId = R.layout.screen_updates;
         } else {
-            action.setText(R.string.check_in);
-            status.setText(R.string.expected);
-            status.setTextColor(getColor(R.color.status_expected));
+            layoutId = R.layout.screen_home;
+        }
+
+        screenContainer.removeAllViews();
+        LayoutInflater.from(this).inflate(layoutId, screenContainer, true);
+
+        if (layoutId == R.layout.screen_home) {
+            bindHomeScreen();
+        } else if (layoutId == R.layout.screen_children) {
+            bindChildrenScreen();
+        } else if (layoutId == R.layout.screen_attendance) {
+            bindAttendanceScreen();
+        } else {
+            bindUpdatesScreen();
+        }
+    }
+
+    private void bindHomeScreen() {
+        TextView greeting = findViewById(R.id.home_greeting);
+        int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        int greetingId = hour < 12
+                ? R.string.greeting_morning
+                : hour < 17 ? R.string.greeting_afternoon : R.string.greeting_evening;
+        greeting.setText(greetingId);
+
+        TextView date = findViewById(R.id.home_date);
+        date.setText(formatDate("EEEE, MMMM d"));
+        TextView checkedIn = findViewById(R.id.checked_in_value);
+        TextView expected = findViewById(R.id.expected_value);
+        checkedIn.setText(String.valueOf(checkedInCount()));
+        expected.setText(String.valueOf(expectedCount()));
+
+        LinearLayout list = findViewById(R.id.home_children_list);
+        for (int index = 0; index < Math.min(2, children.size()); index++) {
+            addChildRow(list, children.get(index), ACTION_ATTENDANCE);
+        }
+        findViewById(R.id.home_view_all).setOnClickListener(view ->
+                bottomNavigation.setSelectedItemId(R.id.nav_children));
+        findViewById(R.id.home_share_moment).setOnClickListener(view ->
+                bottomNavigation.setSelectedItemId(R.id.nav_updates));
+    }
+
+    private void bindChildrenScreen() {
+        TextInputEditText search = findViewById(R.id.children_search);
+        search.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence value, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence value, int start, int before, int count) {
+                renderChildren(value.toString());
+            }
+
+            @Override
+            public void afterTextChanged(Editable value) {
+            }
+        });
+        findViewById(R.id.add_child_button).setOnClickListener(view ->
+                showTextDialog(getString(R.string.add_child), getString(R.string.child_name_hint), name -> {
+                    children.add(new Child(name, "New friend · Bluebird room", false, children.size()));
+                    renderChildren(search.getText() == null ? "" : search.getText().toString());
+                    Toast.makeText(this, R.string.child_added, Toast.LENGTH_SHORT).show();
+                }));
+        renderChildren("");
+    }
+
+    private void renderChildren(String query) {
+        LinearLayout list = findViewById(R.id.children_list);
+        TextView count = findViewById(R.id.children_count);
+        TextView empty = findViewById(R.id.children_empty);
+        list.removeAllViews();
+
+        int matches = 0;
+        String normalizedQuery = query.trim().toLowerCase(Locale.getDefault());
+        for (Child child : children) {
+            if (child.name.toLowerCase(Locale.getDefault()).contains(normalizedQuery)) {
+                addChildRow(list, child, ACTION_DETAILS);
+                matches++;
+            }
+        }
+
+        count.setText(getString(R.string.children_count, matches));
+        empty.setVisibility(matches == 0 ? View.VISIBLE : View.GONE);
+    }
+
+    private void bindAttendanceScreen() {
+        TextView date = findViewById(R.id.attendance_date);
+        date.setText(formatDate("EEEE, MMMM d"));
+
+        LinearLayout list = findViewById(R.id.attendance_list);
+        for (Child child : children) {
+            addChildRow(list, child, ACTION_ATTENDANCE);
+        }
+        updateAttendanceSummary();
+    }
+
+    private void bindUpdatesScreen() {
+        LinearLayout list = findViewById(R.id.updates_list);
+        renderUpdates(list);
+        View newUpdate = findViewById(R.id.write_update_card);
+        newUpdate.setOnClickListener(view -> composeUpdate());
+    }
+
+    private void renderUpdates(LinearLayout list) {
+        list.removeAllViews();
+        TextView empty = findViewById(R.id.updates_empty);
+        empty.setVisibility(updates.isEmpty() ? View.VISIBLE : View.GONE);
+        for (UpdateItem update : updates) {
+            View row = LayoutInflater.from(this).inflate(R.layout.item_update, list, false);
+            TextView title = row.findViewById(R.id.update_title);
+            TextView body = row.findViewById(R.id.update_body);
+            TextView time = row.findViewById(R.id.update_time);
+            ImageView icon = row.findViewById(R.id.update_icon);
+            title.setText(update.title);
+            body.setText(update.body);
+            time.setText(update.time);
+            icon.setImageResource(update.icon);
+            icon.setBackgroundTintList(ColorStateList.valueOf(getColor(update.backgroundColor)));
+            icon.setImageTintList(ColorStateList.valueOf(getColor(update.iconColor)));
+            list.addView(row);
+        }
+    }
+
+    private void composeUpdate() {
+        showTextDialog(getString(R.string.write_update), getString(R.string.new_update_hint), body -> {
+            String time = getString(R.string.today_at_time, formatDate("h:mm a"));
+            updates.add(0, new UpdateItem(
+                    getString(R.string.new_update_title),
+                    body,
+                    time,
+                    R.drawable.ic_moments,
+                    R.color.lavender,
+                    R.color.lavender_ink));
+            LinearLayout list = findViewById(R.id.updates_list);
+            renderUpdates(list);
+            Toast.makeText(this, R.string.posted, Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private void addChildRow(LinearLayout parent, Child child, int actionMode) {
+        View row = LayoutInflater.from(this).inflate(R.layout.item_child, parent, false);
+        TextView avatar = row.findViewById(R.id.child_avatar);
+        TextView name = row.findViewById(R.id.child_name);
+        TextView detail = row.findViewById(R.id.child_detail);
+        TextView status = row.findViewById(R.id.child_status);
+        MaterialButton action = row.findViewById(R.id.child_action);
+
+        avatar.setText(getInitials(child.name));
+        avatar.setContentDescription(getString(R.string.avatar_description, child.name));
+        avatar.setBackgroundTintList(ColorStateList.valueOf(getColor(
+                avatarBackgrounds[child.palette % avatarBackgrounds.length])));
+        avatar.setTextColor(getColor(avatarColors[child.palette % avatarColors.length]));
+        name.setText(child.name);
+        detail.setText(child.detail);
+        updateChildStatus(child, status, action);
+
+        if (actionMode == ACTION_ATTENDANCE) {
+            action.setOnClickListener(view -> {
+                child.checkedIn = !child.checkedIn;
+                updateChildStatus(child, status, action);
+                updateVisibleAttendanceCounts();
+            });
+        } else {
+            action.setText(R.string.child_details_action);
+            action.setOnClickListener(view -> new MaterialAlertDialogBuilder(this)
+                    .setTitle(getString(R.string.child_details_title, child.name))
+                    .setMessage(getString(R.string.child_details_message, child.detail,
+                            getString(child.checkedIn ? R.string.checked_in : R.string.expected)))
+                    .setPositiveButton(R.string.done, null)
+                    .show());
+        }
+        parent.addView(row);
+    }
+
+    private void updateChildStatus(Child child, TextView status, MaterialButton action) {
+        status.setText(child.checkedIn ? R.string.checked_in : R.string.expected);
+        int color = child.checkedIn ? R.color.status_checked_in : R.color.status_expected;
+        int background = child.checkedIn ? R.color.primary_container : R.color.warm_container;
+        status.setTextColor(getColor(color));
+        status.setBackgroundTintList(ColorStateList.valueOf(getColor(background)));
+        action.setText(child.checkedIn ? R.string.check_out : R.string.check_in);
+        action.setTextColor(getColor(color));
+    }
+
+    private void updateVisibleAttendanceCounts() {
+        TextView checkedIn = findViewById(R.id.checked_in_value);
+        TextView expected = findViewById(R.id.expected_value);
+        if (checkedIn != null) {
+            checkedIn.setText(String.valueOf(checkedInCount()));
+        }
+        if (expected != null) {
+            expected.setText(String.valueOf(expectedCount()));
+        }
+        updateAttendanceSummary();
+    }
+
+    private void updateAttendanceSummary() {
+        TextView summary = findViewById(R.id.attendance_summary);
+        if (summary != null) {
+            summary.setText(getString(R.string.attendance_summary, checkedInCount(), expectedCount()));
+        }
+    }
+
+    private int checkedInCount() {
+        int count = 0;
+        for (Child child : children) {
+            if (child.checkedIn) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private int expectedCount() {
+        return children.size() - checkedInCount();
+    }
+
+    private void showTextDialog(String title, String hint, TextSubmitListener listener) {
+        TextInputLayout inputLayout = new TextInputLayout(this);
+        inputLayout.setHint(hint);
+        inputLayout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
+        inputLayout.setBoxCornerRadii(dp(14), dp(14), dp(14), dp(14));
+
+        TextInputEditText input = new TextInputEditText(inputLayout.getContext());
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setMinLines(1);
+        input.setMaxLines(4);
+        inputLayout.addView(input);
+
+        LinearLayout container = new LinearLayout(this);
+        container.setPadding(dp(24), dp(8), dp(24), 0);
+        container.addView(inputLayout, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(title)
+                .setView(container)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.save, null)
+                .create();
+        dialog.setOnShowListener(ignored -> {
+            Button save = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            save.setOnClickListener(view -> {
+                Editable editable = input.getText();
+                String value = editable == null ? "" : editable.toString().trim();
+                if (value.isEmpty()) {
+                    inputLayout.setError(getString(R.string.required_field));
+                    return;
+                }
+                inputLayout.setError(null);
+                listener.onSubmit(value);
+                dialog.dismiss();
+            });
+        });
+        dialog.show();
+    }
+
+    private String formatDate(String pattern) {
+        return new SimpleDateFormat(pattern, Locale.getDefault()).format(new Date());
+    }
+
+    private String getInitials(String name) {
+        String[] parts = name.trim().split("\\s+");
+        if (parts.length == 1) {
+            return parts[0].substring(0, Math.min(2, parts[0].length())).toUpperCase(Locale.getDefault());
+        }
+        return (parts[0].charAt(0) + parts[parts.length - 1].substring(0, 1)).toUpperCase(Locale.getDefault());
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private interface TextSubmitListener {
+        void onSubmit(String text);
+    }
+
+    private static class Child {
+        final String name;
+        final String detail;
+        final int palette;
+        boolean checkedIn;
+
+        Child(String name, String detail, boolean checkedIn, int palette) {
+            this.name = name;
+            this.detail = detail;
+            this.checkedIn = checkedIn;
+            this.palette = palette;
+        }
+    }
+
+    private static class UpdateItem {
+        final String title;
+        final String body;
+        final String time;
+        final int icon;
+        final int backgroundColor;
+        final int iconColor;
+
+        UpdateItem(String title, String body, String time, int icon, int backgroundColor, int iconColor) {
+            this.title = title;
+            this.body = body;
+            this.time = time;
+            this.icon = icon;
+            this.backgroundColor = backgroundColor;
+            this.iconColor = iconColor;
         }
     }
 }

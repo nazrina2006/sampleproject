@@ -4,11 +4,17 @@
         <item name="colorPrimary">@color/primary</item>
         <item name="colorOnPrimary">@android:color/white</item>
         <item name="colorSecondary">@color/warm</item>
-        <item name="android:fontFamily">sans</item>
+        <item name="android:fontFamily">sans-serif</item>
         <item name="android:windowBackground">@color/surface</item>
         <item name="android:statusBarColor">@color/surface</item>
         <item name="android:navigationBarColor">@color/primary</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowActionModeOverlay">true</item>
+    </style>
+
+    <style name="Theme.DaycareTrack.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/primary_container</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_daycare</item>
+        <item name="postSplashScreenTheme">@style/Theme.DaycareTrack</item>
     </style>
 </resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="screen_horizontal_padding">20dp</dimen>
+    <dimen name="screen_vertical_padding">18dp</dimen>
+    <dimen name="card_corner_radius">22dp</dimen>
+    <dimen name="compact_card_corner_radius">18dp</dimen>
+</resources>

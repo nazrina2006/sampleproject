@@ -2,16 +2,18 @@
 
 DaycareTrack is a native Android starter app for a daycare team. This standalone
 Android Studio project uses Java, XML layouts, AndroidX, and Material Design 3.
-The dashboard demonstrates daily attendance totals, child check-in/check-out
-actions, a daily note prompt, and bottom navigation.
+The four responsive screens include a welcoming dashboard, searchable child
+roster, interactive daily attendance, and a family-friendly moments feed. The UI
+uses a soft pastel palette, rounded cards, custom icons, adaptive spacing, and
+light/dark themes.
 
-The sample roster and summary counts are demonstration data kept in memory; no
-backend or persistent child records are configured.
+The sample roster, attendance changes, and posted updates are kept in memory;
+no backend or persistent child records are configured.
 
 ## Open and run
 
 1. Open the `DaycareTrack` folder in Android Studio.
-2. Use JDK 17 and install Android SDK Platform 36 when prompted.
+2. Use JDK 17 and install Android SDK Platform 37 when prompted.
 3. Sync the Gradle project, then run the `app` configuration on an emulator or device.
 
 From a terminal with the Android SDK configured:
